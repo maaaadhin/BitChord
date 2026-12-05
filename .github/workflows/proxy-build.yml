@@ -38,6 +38,9 @@ jobs:
       - name: Verify InnerTubeX dependency
         run: ./gradlew :app:dependencyInsight --dependency innertubex --configuration devDebugRuntimeClasspath
 
+      - name: Verify OkHttp runtime dependency
+        run: ./gradlew :app:dependencyInsight --dependency okhttp --configuration devDebugRuntimeClasspath
+
       - name: Verify APK signing configuration
         run: ./gradlew :app:signingReport
 

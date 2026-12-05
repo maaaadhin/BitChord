@@ -71,7 +71,11 @@ class CronetInterceptor private constructor(
                 URL(request.url.toString())
             ) as HttpURLConnection
         } catch (e: Throwable) {
-            lease?.close()
+            try {
+                lease?.close()
+            } catch (cleanup: Throwable) {
+                if (cleanup !== e) e.addSuppressed(cleanup)
+            }
             throw e
         }
 
@@ -132,7 +136,15 @@ class CronetInterceptor private constructor(
                     sink.flush()
                 }
             }
+            if (chain.call().isCanceled()) {
+                throw IOException("Request canceled")
+            }
+
             val code = connection.responseCode
+
+            if (chain.call().isCanceled()) {
+                throw IOException("Request canceled")
+            }
 
             val input = if (code >= 400) {
                 connection.errorStream
@@ -174,7 +186,11 @@ class CronetInterceptor private constructor(
 
                         count
                     } catch (e: IOException) {
-                        close()
+                        try {
+                            close()
+                        } catch (cleanup: Throwable) {
+                            if (cleanup !== e) e.addSuppressed(cleanup)
+                        }
                         throw e
                     }
                 }
@@ -232,9 +248,16 @@ class CronetInterceptor private constructor(
         } catch (e: Throwable) {
             try {
                 connection.disconnect()
-            } finally {
-                lease?.close()
+            } catch (cleanup: Throwable) {
+                if (cleanup !== e) e.addSuppressed(cleanup)
             }
+
+            try {
+                lease?.close()
+            } catch (cleanup: Throwable) {
+                if (cleanup !== e) e.addSuppressed(cleanup)
+            }
+
             throw e
         }
     }
