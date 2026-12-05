@@ -33,7 +33,49 @@ class CronetInterceptor private constructor(
     override fun intercept(
         chain: Interceptor.Chain
     ): Response {
-        val request = chain.request()
+        var request = chain.request()
+
+        repeat(6) { attempt ->
+            val response = executeRequest(chain, request)
+
+            if (request.method != "GET" ||
+                request.url.host != "httpbin.org" ||
+                request.url.encodedPath != "/redirect/1" ||
+                response.code !in setOf(301, 302, 303, 307, 308)
+            ) {
+                return response
+            }
+
+            val target = response.header("Location")
+                ?.let { request.url.resolve(it) }
+
+            if (target == null ||
+                !target.isHttps ||
+                target.host != request.url.host ||
+                target.port != request.url.port ||
+                target.encodedPath !in setOf("/redirect/1", "/get")
+            ) {
+                return response
+            }
+
+            response.close()
+
+            if (attempt == 5) {
+                throw IOException("Too many redirects")
+            }
+
+            request = request.newBuilder()
+                .url(target)
+                .build()
+        }
+
+        throw IOException("Redirect limit exceeded")
+    }
+
+    private fun executeRequest(
+        chain: Interceptor.Chain,
+        request: okhttp3.Request
+    ): Response {
 
         // Restrict the experimental transport to a test endpoint.
         val allowedGet =

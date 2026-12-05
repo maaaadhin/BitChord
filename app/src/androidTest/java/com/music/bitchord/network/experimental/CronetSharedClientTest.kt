@@ -33,21 +33,18 @@ class CronetSharedClientTest {
     }
 
     @Test
-    fun sharedClientRedirectResponse() {
+    fun sharedClientRedirectFollowing() {
         val request = Request.Builder()
             .url("https://httpbin.org/redirect/1")
             .build()
 
         Http.client.newCall(request).execute().use {
-            assertEquals(302, it.code)
+            assertEquals(200, it.code)
+            assertEquals("httpbin.org", it.request.url.host)
+            assertEquals("/get", it.request.url.encodedPath)
 
-            val location = it.header("Location")
-            assertNotNull(location)
-
-            val target = request.url.resolve(location!!)
-            assertNotNull(target)
-            assertEquals("httpbin.org", target!!.host)
-            assertEquals("/get", target.encodedPath)
+            val body = it.body.string()
+            assertEquals(true, body.contains("httpbin.org/get"))
         }
     }
 
