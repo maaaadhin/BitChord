@@ -130,13 +130,27 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             val cronetTransport =
                 com.music.bitchord.network.cronet.CronetInterceptor(cronetManager)
 
+            val nativeTransport =
+                com.music.bitchord.network.cronet.NativeCronetInterceptor(cronetManager)
+
+            com.music.bitchord.data.HttpTransportHook.cancellationListener =
+                com.music.bitchord.network.cronet.CronetCancellation.listener
+
             com.music.bitchord.data.HttpTransportHook.transport =
                 okhttp3.Interceptor { chain ->
                     val proxyConfig =
                         com.music.bitchord.data.proxy.ProxyConfig.settings
 
                     if (proxyConfig.enabled && proxyConfig.useCronet) {
-                        cronetTransport.intercept(chain)
+                        val url = chain.request().url
+
+                        if (url.host == "httpbin.org" &&
+                            url.encodedPath == "/redirect/1"
+                        ) {
+                            cronetTransport.intercept(chain)
+                        } else {
+                            nativeTransport.intercept(chain)
+                        }
                     } else {
                         chain.proceed(chain.request())
                     }

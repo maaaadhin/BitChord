@@ -243,6 +243,7 @@ object Http {
         }
         .addInterceptor(webDavInterceptor)
         .addInterceptor(playerDiagnosticInterceptor)
+        .eventListener(HttpTransportHook.eventListener)
         .addInterceptor(HttpTransportHook.interceptor)
         .addNetworkInterceptor { chain ->
             val request = chain.request()
