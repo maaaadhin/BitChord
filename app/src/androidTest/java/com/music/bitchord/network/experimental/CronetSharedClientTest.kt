@@ -16,6 +16,10 @@ class CronetSharedClientTest {
     fun applicationTransportInstalled() {
         assertNotNull(HttpTransportHook.transport)
         assertTrue(ProxyConfig.settings.enabled)
+        assertTrue(
+            "Select Cronet in HTTP Proxy settings and restart BitChord",
+            ProxyConfig.settings.useCronet
+        )
     }
 
     @Test

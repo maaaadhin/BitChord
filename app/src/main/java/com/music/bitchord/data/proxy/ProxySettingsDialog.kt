@@ -24,6 +24,7 @@ fun ProxySettingsDialog(onDismiss: () -> Unit) {
     var port by remember { mutableStateOf(saved.port.toString()) }
     var username by remember { mutableStateOf(saved.username) }
     var password by remember { mutableStateOf(saved.password) }
+    var useCronet by remember { mutableStateOf(saved.useCronet) }
     var error by remember {
         mutableStateOf(
             if (loaded.isFailure)
@@ -53,6 +54,28 @@ fun ProxySettingsDialog(onDismiss: () -> Unit) {
                 }
 
                 Text("Route YouTube Music traffic through an HTTP proxy.")
+
+                Text("Transport")
+
+                Row {
+                    RadioButton(
+                        selected = !useCronet,
+                        onClick = { useCronet = false }
+                    )
+                    Text("OkHttp (default)")
+                }
+
+                Row {
+                    RadioButton(
+                        selected = useCronet,
+                        onClick = { useCronet = true }
+                    )
+                    Text("Cronet (experimental)")
+                }
+
+                if (useCronet) {
+                    Text("Experimental transport for supported test requests.")
+                }
 
                 OutlinedTextField(
                     value = host,
@@ -111,7 +134,8 @@ fun ProxySettingsDialog(onDismiss: () -> Unit) {
                                     host.trim(),
                                     p,
                                     username.trim(),
-                                    password
+                                    password,
+                                    useCronet
                                 )
                             )
                         }.onSuccess {

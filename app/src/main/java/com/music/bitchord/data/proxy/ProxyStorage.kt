@@ -25,7 +25,8 @@ object ProxyStorage {
             host = p.getString("host", "") ?: "",
             port = p.getInt("port", 80),
             username = p.getString("username", "") ?: "",
-            password = p.getString("password", "") ?: ""
+            password = p.getString("password", "") ?: "",
+            useCronet = p.getBoolean("use_cronet", false)
         )
     }
 
@@ -43,6 +44,7 @@ object ProxyStorage {
                 .putInt("port", config.port)
                 .putString("username", config.username)
                 .putString("password", config.password)
+                .putBoolean("use_cronet", config.useCronet)
                 .commit()
         )
     }

@@ -15,7 +15,8 @@ object ProxyConfig {
         val host: String = "",
         val port: Int = 80,
         val username: String = "",
-        val password: String = ""
+        val password: String = "",
+        val useCronet: Boolean = false
     )
 
     @Volatile

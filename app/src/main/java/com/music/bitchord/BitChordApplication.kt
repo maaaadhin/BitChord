@@ -132,7 +132,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
 
             com.music.bitchord.data.HttpTransportHook.transport =
                 okhttp3.Interceptor { chain ->
-                    if (com.music.bitchord.data.proxy.ProxyConfig.settings.enabled) {
+                    val proxyConfig =
+                        com.music.bitchord.data.proxy.ProxyConfig.settings
+
+                    if (proxyConfig.enabled && proxyConfig.useCronet) {
                         cronetTransport.intercept(chain)
                     } else {
                         chain.proceed(chain.request())
