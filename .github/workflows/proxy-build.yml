@@ -8,6 +8,7 @@ on:
       - webshare-proxy-upgrade
       - experimental-cronet
       - cronet-integration
+      - cronet-native-request
 
 jobs:
   build:
@@ -49,11 +50,11 @@ jobs:
         run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false --stacktrace
 
       - name: Build Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request'
         run: ./gradlew :app:assembleDevDebugAndroidTest -Pbitchord.bundleWear=false --stacktrace
 
       - name: Upload Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request'
         uses: actions/upload-artifact@v4
         with:
           name: BitChord-Instrumentation
