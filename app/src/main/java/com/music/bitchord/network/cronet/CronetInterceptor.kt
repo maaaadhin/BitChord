@@ -155,10 +155,10 @@ class CronetInterceptor private constructor(
                 throw IOException("Request canceled")
             }
 
-            val input = if (code >= 400) {
-                connection.errorStream
-            } else {
-                connection.inputStream
+            val input = when {
+                code in setOf(301, 302, 303, 307, 308) -> null
+                code >= 400 -> connection.errorStream
+                else -> connection.inputStream
             }
 
             val stream = input
