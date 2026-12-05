@@ -9,6 +9,9 @@ import com.music.bitchord.network.cronet.NativeCronetInterceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Protocol
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +42,58 @@ class NativeCronetInterceptorTest {
             manager.close()
             client.dispatcher.executorService.shutdown()
             client.connectionPool.evictAll()
+        }
+    }
+
+    @Test
+    fun nativePost() = withClient { client ->
+        val payload = """{"test":"native-cronet"}"""
+
+        val request = Request.Builder()
+            .url("https://httpbin.org/post")
+            .header("X-Bridge-Test", "native-cronet")
+            .post(
+                payload.toRequestBody(
+                    "application/json".toMediaType()
+                )
+            )
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            assertEquals(200, response.code)
+
+            val json = JSONObject(response.body.string())
+
+            assertEquals(
+                "native-cronet",
+                json.getJSONObject("json").getString("test")
+            )
+
+            assertEquals(
+                "native-cronet",
+                json.getJSONObject("headers")
+                    .getString("X-Bridge-Test")
+            )
+        }
+    }
+
+    @Test
+    fun nativeHeaderForwarding() = withClient { client ->
+        val request = Request.Builder()
+            .url("https://httpbin.org/get")
+            .header("X-Bridge-Test", "header-check")
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            assertEquals(200, response.code)
+
+            val json = JSONObject(response.body.string())
+
+            assertEquals(
+                "header-check",
+                json.getJSONObject("headers")
+                    .getString("X-Bridge-Test")
+            )
         }
     }
 

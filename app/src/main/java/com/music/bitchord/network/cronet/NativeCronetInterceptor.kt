@@ -7,7 +7,9 @@ import okhttp3.Response
 import okhttp3.ResponseBody
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okio.Buffer
 import okio.BufferedSource
+import org.chromium.net.UploadDataProviders
 import okio.buffer
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -31,16 +33,24 @@ class NativeCronetInterceptor(
 
         val request = chain.request()
 
-        val allowed =
-            request.url.host == "example.com" ||
-            (request.url.host == "httpbin.org" &&
-                request.url.encodedPath ==
-                    "/stream-bytes/102400")
+        val allowedGet =
+            request.method == "GET" &&
+            request.body == null &&
+            (request.url.host == "example.com" ||
+                (request.url.host == "httpbin.org" &&
+                    request.url.encodedPath in setOf(
+                        "/stream-bytes/102400",
+                        "/get"
+                    )))
 
-        if (!allowed ||
+        val allowedPost =
+            request.method == "POST" &&
+            request.body != null &&
+            request.url.host == "httpbin.org" &&
+            request.url.encodedPath == "/post"
+
+        if ((!allowedGet && !allowedPost) ||
             !request.url.isHttps ||
-            request.method != "GET" ||
-            request.body != null ||
             request.header("Authorization") != null ||
             request.header("Cookie") != null
         ) {
@@ -73,14 +83,75 @@ class NativeCronetInterceptor(
         }
 
         val nativeRequest = try {
-            lease.engine.newUrlRequestBuilder(
-                request.url.toString(),
-                callback,
-                callbacks
+            val nativeBuilder =
+                lease.engine.newUrlRequestBuilder(
+                    request.url.toString(),
+                    callback,
+                    callbacks
+                )
+                    .setHttpMethod(request.method)
+                    .disableCache()
+
+            val excludedHeaders = setOf(
+                "host",
+                "connection",
+                "content-length",
+                "transfer-encoding",
+                "accept-encoding",
+                "proxy-authorization",
+                "authorization",
+                "cookie",
+                "upgrade",
+                "keep-alive",
+                "te",
+                "trailer"
             )
-                .setHttpMethod("GET")
-                .disableCache()
-                .build()
+
+            for ((name, value) in request.headers) {
+                if (name.lowercase(java.util.Locale.ROOT)
+                    in excludedHeaders
+                ) continue
+
+                nativeBuilder.addHeader(name, value)
+            }
+
+            request.body?.let { body ->
+                val length = body.contentLength()
+
+                if (length < 0 || length > 65536 ||
+                    body.isDuplex() || body.isOneShot()
+                ) {
+                    throw IOException(
+                        "Unsupported native request body"
+                    )
+                }
+
+                val buffer = Buffer()
+                body.writeTo(buffer)
+
+                if (buffer.size != length) {
+                    throw IOException(
+                        "Request body length mismatch"
+                    )
+                }
+
+                if (request.header("Content-Type") == null) {
+                    nativeBuilder.addHeader(
+                        "Content-Type",
+                        body.contentType()?.toString()
+                            ?: "application/octet-stream"
+                    )
+                }
+
+                nativeBuilder.setUploadDataProvider(
+                    UploadDataProviders.create(
+                        buffer.readByteArray()
+                    ),
+                    callbacks
+                )
+            }
+
+            nativeBuilder.build()
         } catch (e: Throwable) {
             release()
             throw e
