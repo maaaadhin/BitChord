@@ -1,5 +1,6 @@
 package com.music.bitchord.network.cronet
 
+import com.music.bitchord.data.proxy.ProxyConfig
 import okhttp3.Interceptor
 import okhttp3.Protocol
 import okhttp3.Response
@@ -18,9 +19,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
-class CronetInterceptor(
-    private val engine: CronetEngine
+class CronetInterceptor private constructor(
+    private val engine: CronetEngine?,
+    private val manager: CronetEngineManager?
 ) : Interceptor {
+
+    constructor(engine: CronetEngine) :
+        this(engine, null)
+
+    constructor(manager: CronetEngineManager) :
+        this(null, manager)
 
     override fun intercept(
         chain: Interceptor.Chain
@@ -53,9 +61,19 @@ class CronetInterceptor(
             throw IOException("Request canceled")
         }
 
-        val connection = engine.openConnection(
-            URL(request.url.toString())
-        ) as HttpURLConnection
+        val lease = manager?.acquire(ProxyConfig.settings)
+
+        val connection = try {
+            val activeEngine = lease?.engine
+                ?: checkNotNull(engine)
+
+            activeEngine.openConnection(
+                URL(request.url.toString())
+            ) as HttpURLConnection
+        } catch (e: Throwable) {
+            lease?.close()
+            throw e
+        }
 
         try {
             connection.requestMethod = request.method
@@ -167,7 +185,11 @@ class CronetInterceptor(
                     try {
                         super.close()
                     } finally {
-                        connection.disconnect()
+                        try {
+                            connection.disconnect()
+                        } finally {
+                            lease?.close()
+                        }
                     }
                 }
             }.buffer()
@@ -208,7 +230,11 @@ class CronetInterceptor(
 
             return builder.build()
         } catch (e: Throwable) {
-            connection.disconnect()
+            try {
+                connection.disconnect()
+            } finally {
+                lease?.close()
+            }
             throw e
         }
     }

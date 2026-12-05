@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.music.bitchord.data.proxy.ProxyStorage
 import com.music.bitchord.network.cronet.CronetInterceptor
 import com.music.bitchord.network.cronet.CronetEngineFactory
+import com.music.bitchord.network.cronet.CronetEngineManager
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -19,6 +20,59 @@ class CronetInterceptorTest {
 
     @Test
     fun okhttpThroughCronetProxy() {
+        runRegression(false)
+    }
+
+    @Test
+    fun okhttpThroughManagedCronetProxy() {
+        runRegression(true)
+    }
+
+    @Test
+    fun activeResponseSurvivesManagerClose() {
+        val context = InstrumentationRegistry
+            .getInstrumentation().targetContext
+
+        val manager = CronetEngineManager(context)
+
+        try {
+            val client = OkHttpClient.Builder()
+                .addInterceptor(CronetInterceptor(manager))
+                .build()
+
+            val request = okhttp3.Request.Builder()
+                .url("https://httpbin.org/stream-bytes/102400")
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                assertEquals(200, response.code)
+
+                val source = response.body!!.source()
+                val buffer = okio.Buffer()
+
+                val first = source.read(buffer, 4096)
+                assertTrue(first > 0)
+
+                manager.close()
+
+                var total = first
+                buffer.clear()
+
+                while (true) {
+                    val count = source.read(buffer, 4096)
+                    if (count == -1L) break
+                    total += count
+                    buffer.clear()
+                }
+
+                assertEquals(102400L, total)
+            }
+        } finally {
+            manager.close()
+        }
+    }
+
+    private fun runRegression(managed: Boolean) {
         val context = InstrumentationRegistry
             .getInstrumentation().targetContext
 
@@ -31,17 +85,27 @@ class CronetInterceptorTest {
         val connects = AtomicInteger(0)
         val connectStatus = AtomicInteger(0)
 
-        val engine = CronetEngineFactory.create(
-            context,
-            config
-        ) { status ->
-            connects.incrementAndGet()
-            connectStatus.set(status)
-        }
+        val engine = if (!managed) {
+            CronetEngineFactory.create(
+                context,
+                config
+            ) { status ->
+                connects.incrementAndGet()
+                connectStatus.set(status)
+            }
+        } else null
+
+        val manager = if (managed)
+            CronetEngineManager(context)
+        else null
 
         try {
             val client = OkHttpClient.Builder()
-                .addInterceptor(CronetInterceptor(engine))
+                .addInterceptor(
+                    if (manager != null)
+                        CronetInterceptor(manager)
+                    else CronetInterceptor(checkNotNull(engine))
+                )
                 .build()
 
             val request = okhttp3.Request.Builder()
@@ -120,11 +184,17 @@ class CronetInterceptorTest {
                 assertTrue(it.body!!.source().read(buffer, 4096) > 0)
             }
 
-            assertTrue(connects.get() > 0)
-            assertEquals(200, connectStatus.get())
+            if (!managed) {
+                assertTrue(connects.get() > 0)
+                assertEquals(200, connectStatus.get())
+            }
 
         } finally {
-            engine.shutdown()
+            try {
+                manager?.close()
+            } finally {
+                engine?.shutdown()
+            }
         }
     }
 }
