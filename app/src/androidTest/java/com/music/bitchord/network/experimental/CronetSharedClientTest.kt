@@ -33,6 +33,25 @@ class CronetSharedClientTest {
     }
 
     @Test
+    fun sharedClientRedirectResponse() {
+        val request = Request.Builder()
+            .url("https://httpbin.org/redirect/1")
+            .build()
+
+        Http.client.newCall(request).execute().use {
+            assertEquals(302, it.code)
+
+            val location = it.header("Location")
+            assertNotNull(location)
+
+            val target = request.url.resolve(location!!)
+            assertNotNull(target)
+            assertEquals("httpbin.org", target!!.host)
+            assertEquals("/get", target.encodedPath)
+        }
+    }
+
+    @Test
     fun sharedClientStreaming() {
         val request = Request.Builder()
             .url("https://httpbin.org/stream-bytes/102400")

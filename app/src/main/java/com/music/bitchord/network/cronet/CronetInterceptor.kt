@@ -39,7 +39,11 @@ class CronetInterceptor private constructor(
         val allowedGet =
             (request.url.host == "example.com" ||
                 (request.url.host == "httpbin.org" &&
-                 request.url.encodedPath == "/stream-bytes/102400")) &&
+                 request.url.encodedPath in setOf(
+                     "/stream-bytes/102400",
+                     "/redirect/1",
+                     "/get"
+                 ))) &&
             request.method == "GET" &&
             request.body == null
 
