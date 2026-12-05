@@ -122,6 +122,24 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             com.music.bitchord.data.proxy.ProxyStorage.initialize(this)
         }
 
+        // Experimental Cronet transport, restricted to test endpoints.
+        if (BuildConfig.DEBUG) {
+            val cronetManager =
+                com.music.bitchord.network.cronet.CronetEngineManager(this)
+
+            val cronetTransport =
+                com.music.bitchord.network.cronet.CronetInterceptor(cronetManager)
+
+            com.music.bitchord.data.HttpTransportHook.transport =
+                okhttp3.Interceptor { chain ->
+                    if (com.music.bitchord.data.proxy.ProxyConfig.settings.enabled) {
+                        cronetTransport.intercept(chain)
+                    } else {
+                        chain.proceed(chain.request())
+                    }
+                }
+        }
+
         val backgroundInit = thread(name = "startup-init") {
             SourceRegistry.init(this)
             AndroidStreamHooks.initInnerTubeX(this)

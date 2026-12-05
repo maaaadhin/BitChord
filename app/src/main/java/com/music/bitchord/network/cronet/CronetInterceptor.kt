@@ -142,6 +142,11 @@ class CronetInterceptor private constructor(
 
             val code = connection.responseCode
 
+            android.util.Log.d(
+                "CronetTransport",
+                "host=${request.url.host} method=${request.method} status=$code"
+            )
+
             if (chain.call().isCanceled()) {
                 throw IOException("Request canceled")
             }
