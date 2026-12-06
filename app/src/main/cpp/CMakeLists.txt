@@ -134,3 +134,13 @@ target_link_options(bitchord_usb PRIVATE
     "-Wl,--version-script,${CMAKE_CURRENT_SOURCE_DIR}/bitperfect/exports.map")
 set_property(TARGET bitchord_usb APPEND PROPERTY LINK_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/bitperfect/exports.map")
+
+# Experimental Go native library compatibility test.
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    add_library(bitchord_nativecheck SHARED
+        jni/nativecheck_jni.cpp
+    )
+    target_link_libraries(bitchord_nativecheck PRIVATE dl)
+    target_link_options(bitchord_nativecheck PRIVATE
+        "-Wl,-z,max-page-size=16384")
+endif()
