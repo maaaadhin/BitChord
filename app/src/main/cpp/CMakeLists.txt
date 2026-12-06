@@ -144,3 +144,13 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
     target_link_options(bitchord_nativecheck PRIVATE
         "-Wl,-z,max-page-size=16384")
 endif()
+
+# Experimental userspace tunnel JNI bridge.
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    add_library(bitchord_nativetunnel SHARED
+        jni/nativetunnel_jni.cpp
+    )
+    target_link_libraries(bitchord_nativetunnel PRIVATE dl)
+    target_link_options(bitchord_nativetunnel PRIVATE
+        "-Wl,-z,max-page-size=16384")
+endif()
