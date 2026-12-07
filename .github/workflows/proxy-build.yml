@@ -14,6 +14,7 @@ on:
       - experimental-okhttp-transport
       - experimental-transport-lifecycle
       - experimental-secure-config
+      - experimental-transport-manager
 
 jobs:
   build:
