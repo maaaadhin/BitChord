@@ -9,4 +9,5 @@ object NativeTunnel {
     external fun stop(): Int
     external fun status(): Int
     external fun test(): Int
+    external fun bridgeTest(): Int
 }

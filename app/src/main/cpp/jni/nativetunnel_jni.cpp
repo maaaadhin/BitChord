@@ -72,3 +72,11 @@ Java_com_music_bitchord_network_experimental_NativeTunnel_test(
 ) {
     return invoke("TunnelTest");
 }
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_music_bitchord_network_experimental_NativeTunnel_bridgeTest(
+    JNIEnv*, jobject
+) {
+    return invoke("TunnelBridgeTest");
+}
