@@ -13,6 +13,7 @@ on:
       - experimental-android-transport
       - experimental-okhttp-transport
       - experimental-transport-lifecycle
+      - experimental-secure-config
 
 jobs:
   build:
@@ -54,11 +55,11 @@ jobs:
         run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false --stacktrace
 
       - name: Build Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle' || github.ref_name == 'experimental-secure-config'
         run: ./gradlew :app:assembleDevDebugAndroidTest -Pbitchord.bundleWear=false --stacktrace
 
       - name: Upload Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle' || github.ref_name == 'experimental-secure-config'
         uses: actions/upload-artifact@v4
         with:
           name: BitChord-Instrumentation
