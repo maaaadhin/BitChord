@@ -12,6 +12,7 @@ on:
       - experimental-native-tunnel
       - experimental-android-transport
       - experimental-okhttp-transport
+      - experimental-transport-lifecycle
 
 jobs:
   build:
@@ -53,11 +54,11 @@ jobs:
         run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false --stacktrace
 
       - name: Build Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle'
         run: ./gradlew :app:assembleDevDebugAndroidTest -Pbitchord.bundleWear=false --stacktrace
 
       - name: Upload Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle'
         uses: actions/upload-artifact@v4
         with:
           name: BitChord-Instrumentation
