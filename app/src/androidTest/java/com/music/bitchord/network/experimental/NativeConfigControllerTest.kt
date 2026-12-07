@@ -159,4 +159,33 @@ class NativeConfigControllerTest {
             NativeConfigController.state()
         )
     }
+
+    @Test
+    fun releasesOwnershipAfterMissingConfiguration() {
+        assertFalse(NativeConfigController.isBusy())
+
+        assertEquals(
+            -100,
+            NativeConfigController.runDiagnostic(context)
+        )
+
+        assertFalse(NativeConfigController.isBusy())
+        assertEquals(0, NativeTunnel.status())
+    }
+
+    @Test
+    fun releasesOwnershipAfterInvalidConfiguration() {
+        SecureConfigStorage.save(
+            context,
+            "invalid-config".toByteArray()
+        )
+
+        assertTrue(
+            NativeConfigController.runDiagnostic(context) < 0
+        )
+
+        assertFalse(NativeConfigController.isBusy())
+        assertEquals(0, NativeTunnel.status())
+    }
+
 }
