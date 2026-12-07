@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -59,6 +60,15 @@ object SecureConfigStorage {
             File(context.noBackupFilesDir, FILE_NAME)
         )
 
+    private fun available(target: AtomicFile): Boolean {
+        return try {
+            target.openRead().use { }
+            true
+        } catch (expected: FileNotFoundException) {
+            false
+        }
+    }
+
     @Synchronized
     fun save(context: Context, data: ByteArray) {
         require(data.isNotEmpty())
@@ -88,7 +98,7 @@ object SecureConfigStorage {
     @Synchronized
     fun load(context: Context): ByteArray? {
         val target = file(context)
-        if (!target.exists()) return null
+        if (!available(target)) return null
 
         val data = target.openRead().use {
             it.readBytes()
@@ -113,12 +123,12 @@ object SecureConfigStorage {
 
     @Synchronized
     fun exists(context: Context): Boolean =
-        file(context).exists()
+        available(file(context))
 
     @Synchronized
     fun delete(context: Context) {
         file(context).delete()
-        check(!file(context).exists())
+        check(!available(file(context)))
         store().deleteEntry(ALIAS)
     }
 }
