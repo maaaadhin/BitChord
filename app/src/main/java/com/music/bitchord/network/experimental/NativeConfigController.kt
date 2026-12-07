@@ -4,31 +4,68 @@ import android.content.Context
 
 object NativeConfigController {
 
+    enum class State {
+        IDLE,
+        LOADING,
+        STARTING,
+        TESTING,
+        STOPPING,
+        FAILED
+    }
+
+    @Volatile
+    private var currentState = State.IDLE
+
+    fun state(): State = currentState
+
     @Synchronized
     fun runDiagnostic(context: Context): Int {
-        val config = SecureConfigStorage.load(context)
-            ?: return -100
+        if (NativeTunnel.status() != 0) {
+            return -101
+        }
+
+        var config: ByteArray? = null
+        var ownsTunnel = false
 
         try {
-            if (NativeTunnel.status() != 0) {
-                return -101
+            currentState = State.LOADING
+
+            val loaded = SecureConfigStorage.load(context)
+                ?: return -100
+
+            config = loaded
+
+            currentState = State.STARTING
+
+            val result = NativeTunnel.start(
+                loaded.toString(Charsets.UTF_8)
+            )
+
+            if (result != 0) {
+                return result
             }
 
-            try {
-                val result = NativeTunnel.start(
-                    config.toString(Charsets.UTF_8)
-                )
+            ownsTunnel = true
+            currentState = State.TESTING
 
-                if (result != 0) {
-                    return result
+            return NativeTunnel.test()
+        } finally {
+            try {
+                if (ownsTunnel) {
+                    currentState = State.STOPPING
+
+                    val result = NativeTunnel.stop()
+
+                    if (result != 0) {
+                        currentState = State.FAILED
+                        error("Native shutdown failed")
+                    }
                 }
 
-                return NativeTunnel.test()
+                currentState = State.IDLE
             } finally {
-                NativeTunnel.stop()
+                config?.fill(0)
             }
-        } finally {
-            config.fill(0)
         }
     }
 }

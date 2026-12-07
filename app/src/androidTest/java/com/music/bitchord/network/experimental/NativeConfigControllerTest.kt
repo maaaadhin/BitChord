@@ -101,4 +101,62 @@ class NativeConfigControllerTest {
             config.fill(0)
         }
     }
+
+    @Test
+    fun preservesActiveTunnel() {
+        val file = File(context.filesDir, "proton-test.conf")
+        assertTrue(file.isFile)
+
+        val config = file.readBytes()
+
+        try {
+            SecureConfigStorage.save(context, config)
+
+            assertEquals(
+                0,
+                NativeTunnel.start(config.toString(Charsets.UTF_8))
+            )
+
+            assertEquals(
+                -101,
+                NativeConfigController.runDiagnostic(context)
+            )
+
+            assertEquals(1, NativeTunnel.status())
+        } finally {
+            NativeTunnel.stop()
+            config.fill(0)
+        }
+    }
+
+    @Test
+    fun recoversAfterInvalidConfiguration() {
+        SecureConfigStorage.save(
+            context,
+            "invalid-config".toByteArray()
+        )
+
+        assertTrue(
+            NativeConfigController.runDiagnostic(context) < 0
+        )
+
+        assertEquals(
+            NativeConfigController.State.IDLE,
+            NativeConfigController.state()
+        )
+
+        assertEquals(0, NativeTunnel.status())
+
+        SecureConfigStorage.delete(context)
+
+        assertEquals(
+            -100,
+            NativeConfigController.runDiagnostic(context)
+        )
+
+        assertEquals(
+            NativeConfigController.State.IDLE,
+            NativeConfigController.state()
+        )
+    }
 }
