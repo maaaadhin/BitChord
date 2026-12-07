@@ -12,6 +12,15 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun ProxySettingsDialog(onDismiss: () -> Unit) {
+    var nativeDialog by remember { mutableStateOf(false) }
+
+    if (nativeDialog) {
+        com.music.bitchord.network.experimental.NativeTransportDialog(
+            onDismiss = { nativeDialog = false }
+        )
+        return
+    }
+
     val context = LocalContext.current
 
     val loaded = remember {
@@ -54,6 +63,13 @@ fun ProxySettingsDialog(onDismiss: () -> Unit) {
                 }
 
                 Text("Route YouTube Music traffic through an HTTP proxy.")
+
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { nativeDialog = true }
+                ) {
+                    Text("Native transport")
+                }
 
                 Text("Transport")
 

@@ -17,6 +17,7 @@ on:
       - experimental-transport-manager
       - experimental-config-lifecycle
       - experimental-transport-controller
+      - experimental-native-settings
 
 jobs:
   build:
@@ -58,11 +59,11 @@ jobs:
         run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false --stacktrace
 
       - name: Build Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle' || github.ref_name == 'experimental-secure-config' || github.ref_name == 'experimental-transport-manager' || github.ref_name == 'experimental-config-lifecycle' || github.ref_name == 'experimental-transport-controller'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle' || github.ref_name == 'experimental-secure-config' || github.ref_name == 'experimental-transport-manager' || github.ref_name == 'experimental-config-lifecycle' || github.ref_name == 'experimental-transport-controller' || github.ref_name == 'experimental-native-settings'
         run: ./gradlew :app:assembleDevDebugAndroidTest -Pbitchord.bundleWear=false --stacktrace
 
       - name: Upload Cronet instrumentation APK
-        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle' || github.ref_name == 'experimental-secure-config' || github.ref_name == 'experimental-transport-manager' || github.ref_name == 'experimental-config-lifecycle' || github.ref_name == 'experimental-transport-controller'
+        if: github.ref_name == 'experimental-cronet' || github.ref_name == 'cronet-integration' || github.ref_name == 'cronet-native-request' || github.ref_name == 'experimental-native-tunnel' || github.ref_name == 'experimental-android-transport' || github.ref_name == 'experimental-okhttp-transport' || github.ref_name == 'experimental-transport-lifecycle' || github.ref_name == 'experimental-secure-config' || github.ref_name == 'experimental-transport-manager' || github.ref_name == 'experimental-config-lifecycle' || github.ref_name == 'experimental-transport-controller' || github.ref_name == 'experimental-native-settings'
         uses: actions/upload-artifact@v4
         with:
           name: BitChord-Instrumentation
