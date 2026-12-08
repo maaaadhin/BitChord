@@ -26,3 +26,10 @@ Base checkpoint: native-persistent-session-working
 - Android bridge diagnostics remain restricted to example.com.
 - Network switching recovery is unverified.
 - Application playback integration is unverified.
+
+## Android network recovery
+
+- Manual network interruption test: passed.
+- Connectivity recovered without restarting the native session.
+- Existing installed APK used without recompilation.
+- Extended outages and Wi-Fi/mobile network switching remain unverified.
