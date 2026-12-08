@@ -33,3 +33,15 @@ Base checkpoint: native-persistent-session-working
 - Connectivity recovered without restarting the native session.
 - Existing installed APK used without recompilation.
 - Extended outages and Wi-Fi/mobile network switching remain unverified.
+
+## Android application lifecycle
+
+- Background session persistence: passed.
+- Connectivity after returning to foreground: passed.
+- Force-stop and process restart: passed.
+- Encrypted configuration persistence: passed.
+- New session after process restart: passed.
+- Manual session shutdown: passed.
+
+Standalone native diagnostic infrastructure validated.
+Normal application networking remains unchanged.
