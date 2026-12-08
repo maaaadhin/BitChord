@@ -24,6 +24,7 @@ fun NativeTransportDialog(onDismiss: () -> Unit) {
     var imported by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
+    var sessionActive by remember { mutableStateOf(NativeConfigController.hasSession()) }
 
     LaunchedEffect(Unit) {
         try {
@@ -42,7 +43,7 @@ fun NativeTransportDialog(onDismiss: () -> Unit) {
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null && !busy) {
+        if (uri != null && !busy && !sessionActive) {
             busy = true
 
             scope.launch {
@@ -115,18 +116,63 @@ fun NativeTransportDialog(onDismiss: () -> Unit) {
 
                 Text("Storage: Android Keystore encryption")
 
+                Text(
+                    if (sessionActive) "Session: Active"
+                    else "Session: Inactive"
+                )
+
                 if (!supported) {
                     Text("Native engine requires ARM64.")
                 }
 
                 OutlinedButton(
-                    enabled = !busy && supported,
+                    enabled = !busy && supported && !sessionActive,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         picker.launch(arrayOf("*/*"))
                     }
                 ) {
                     Text("Import configuration")
+                }
+
+                OutlinedButton(
+                    enabled = !busy && supported &&
+                        (imported || sessionActive),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        busy = true
+                        val stopping = sessionActive
+
+                        scope.launch {
+                            try {
+                                val result = withContext(Dispatchers.IO) {
+                                    if (stopping) {
+                                        NativeConfigController.stopSession()
+                                    } else {
+                                        NativeConfigController.startSession(context)
+                                    }
+                                }
+
+                                message = when {
+                                    result != 0 -> "Session operation failed: $result"
+                                    stopping -> "Session stopped."
+                                    else -> "Session started. Test connectivity to verify."
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                message = "Session operation failed."
+                            } finally {
+                                sessionActive = NativeConfigController.hasSession()
+                                busy = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        if (sessionActive) "Stop session"
+                        else "Start session"
+                    )
                 }
 
                 Button(
@@ -139,9 +185,11 @@ fun NativeTransportDialog(onDismiss: () -> Unit) {
                         scope.launch {
                             try {
                                 val result = withContext(Dispatchers.IO) {
-                                    NativeConfigController.runDiagnostic(
-                                        context
-                                    )
+                                    if (sessionActive) {
+                                NativeConfigController.testSession()
+                            } else {
+                                NativeConfigController.runDiagnostic(context)
+                            }
                                 }
 
                                 message = if (result == 200) {
@@ -163,7 +211,7 @@ fun NativeTransportDialog(onDismiss: () -> Unit) {
                 }
 
                 TextButton(
-                    enabled = imported && !busy,
+                    enabled = imported && !busy && !sessionActive,
                     onClick = {
                         busy = true
 

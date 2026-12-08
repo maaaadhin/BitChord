@@ -24,6 +24,7 @@ class NativeConfigControllerTest {
 
     @After
     fun cleanup() {
+        NativeConfigController.stopSession()
         NativeTunnel.stop()
         SecureConfigStorage.delete(context)
     }
@@ -185,6 +186,106 @@ class NativeConfigControllerTest {
         )
 
         assertFalse(NativeConfigController.isBusy())
+        assertEquals(0, NativeTunnel.status())
+    }
+
+
+    @Test
+    fun persistentSessionLifecycle() {
+        val file = File(context.filesDir, "proton-test.conf")
+        assertTrue(file.isFile)
+        val config = file.readBytes()
+
+        try {
+            SecureConfigStorage.save(context, config)
+
+            assertEquals(
+                0,
+                NativeConfigController.startSession(context)
+            )
+
+            assertTrue(NativeConfigController.hasSession())
+            assertEquals(1, NativeTunnel.status())
+            assertEquals(
+                NativeConfigController.State.ACTIVE,
+                NativeConfigController.state()
+            )
+
+            repeat(3) {
+                assertEquals(
+                    200,
+                    NativeConfigController.testSession()
+                )
+                assertEquals(1, NativeTunnel.status())
+                assertTrue(NativeConfigController.hasSession())
+            }
+
+            assertEquals(
+                -101,
+                NativeConfigController.startSession(context)
+            )
+
+            assertEquals(
+                -101,
+                NativeConfigController.runDiagnostic(context)
+            )
+
+            assertEquals(
+                0,
+                NativeConfigController.stopSession()
+            )
+
+            assertFalse(NativeConfigController.hasSession())
+            assertEquals(0, NativeTunnel.status())
+            assertEquals(
+                NativeConfigController.State.IDLE,
+                NativeConfigController.state()
+            )
+        } finally {
+            NativeConfigController.stopSession()
+            config.fill(0)
+        }
+    }
+
+    @Test
+    fun persistentSessionWithoutConfiguration() {
+        assertEquals(
+            -100,
+            NativeConfigController.startSession(context)
+        )
+        assertFalse(NativeConfigController.hasSession())
+        assertFalse(NativeConfigController.isBusy())
+        assertEquals(0, NativeTunnel.status())
+    }
+
+    @Test
+    fun persistentSessionInvalidConfiguration() {
+        SecureConfigStorage.save(
+            context,
+            "invalid-config".toByteArray()
+        )
+
+        assertTrue(
+            NativeConfigController.startSession(context) < 0
+        )
+        assertFalse(NativeConfigController.hasSession())
+        assertFalse(NativeConfigController.isBusy())
+        assertEquals(0, NativeTunnel.status())
+    }
+
+    @Test
+    fun inactivePersistentSession() {
+        assertEquals(
+            -103,
+            NativeConfigController.testSession()
+        )
+        repeat(3) {
+            assertEquals(
+                0,
+                NativeConfigController.stopSession()
+            )
+        }
+        assertFalse(NativeConfigController.hasSession())
         assertEquals(0, NativeTunnel.status())
     }
 
