@@ -202,6 +202,7 @@ fun NativeTransportDialog(onDismiss: () -> Unit) {
                             } catch (e: Exception) {
                                 message = "Connection test failed."
                             } finally {
+                                sessionActive = NativeConfigController.hasSession()
                                 busy = false
                             }
                         }

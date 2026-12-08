@@ -83,6 +83,7 @@ object NativeConfigController {
             if (!persistentOwner) return -103
 
             if (NativeTunnel.status() != 1) {
+                persistentOwner = false
                 currentState = State.FAILED
                 return -104
             }

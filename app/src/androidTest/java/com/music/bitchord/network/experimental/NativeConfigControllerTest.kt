@@ -289,4 +289,70 @@ class NativeConfigControllerTest {
         assertEquals(0, NativeTunnel.status())
     }
 
+
+    @Test
+    fun persistentSessionStaleOwnershipRecovery() {
+        val context = InstrumentationRegistry
+            .getInstrumentation().targetContext
+
+        val file = java.io.File(
+            context.filesDir,
+            "proton-test.conf"
+        )
+
+        assertTrue(file.isFile)
+
+        val config = file.readBytes()
+
+        try {
+            NativeConfigController.stopSession()
+            NativeTunnel.stop()
+
+            SecureConfigStorage.save(context, config)
+
+            assertEquals(
+                0,
+                NativeConfigController.startSession(context)
+            )
+
+            assertTrue(NativeConfigController.hasSession())
+            assertEquals(1, NativeTunnel.status())
+
+            // Simulate unexpected native shutdown.
+            assertEquals(0, NativeTunnel.stop())
+
+            assertEquals(
+                -104,
+                NativeConfigController.testSession()
+            )
+
+            assertFalse(NativeConfigController.hasSession())
+            assertFalse(NativeConfigController.isBusy())
+
+            assertEquals(
+                NativeConfigController.State.FAILED,
+                NativeConfigController.state()
+            )
+
+            // Recovery must not require a process restart.
+            assertEquals(
+                0,
+                NativeConfigController.startSession(context)
+            )
+
+            assertTrue(NativeConfigController.hasSession())
+            assertEquals(200, NativeConfigController.testSession())
+
+            assertEquals(0, NativeConfigController.stopSession())
+            assertFalse(NativeConfigController.hasSession())
+            assertEquals(0, NativeTunnel.status())
+
+        } finally {
+            NativeConfigController.stopSession()
+            NativeTunnel.stop()
+            SecureConfigStorage.delete(context)
+            config.fill(0)
+        }
+    }
+
 }
